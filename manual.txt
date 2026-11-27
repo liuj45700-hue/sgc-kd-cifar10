@@ -1,0 +1,77 @@
+(A) 快速验证版：sgc_kd_cifar10_quick.py
+
+目的：先快速测效果，老师 60 epoch，学生 160 epoch。
+
+# 1) 训练 Teacher A (ResNet-32) 和 Teacher B (VGGSmall)
+python sgc_kd_cifar10_quick.py --train_teachers --teacher_epochs 60 --device cuda
+
+# 2) 训练学生（你的 SGC-KD）
+python sgc_kd_cifar10_quick.py --mode sgc_kd --epochs 160 --device cuda
+
+# 3) 跑几个 baseline
+| **CE baseline**（学生自己训练）        | `python sgc_kd_cifar10_quick.py --mode ce --epochs 160 --device cuda                                               
+| **KD (Hinton)**（logit 蒸馏）      | `python sgc_kd_cifar10_quick.py --mode kd --epochs 160 --T 4.0 --device cuda                                          
+| **FitNet**（feature 蒸馏）         | `python sgc_kd_cifar10_quick.py --mode fitnet --epochs 160 --lambdaB 5.0 --device cuda                                 
+| **CA-MKD**（交叉熵 teacher 加权）     | `python sgc_kd_cifar10_quick.py --mode ca_mkd --epochs 160 --device cuda                                               
+| **AEKD-lite**（agreement-based） | `python sgc_kd_cifar10_quick.py --mode aekd_lite --epochs 160 --device cuda                                            
+| **RL-gate**（MLP 动态权重）          | `python sgc_kd_cifar10_quick.py --mode rl_gate --epochs 160 --T 4.0 --gate_hidden 64 --device cuda                    
+| **SGC-KD（你的方法）**               | `python sgc_kd_cifar10_quick.py --mode sgc_kd --epochs 160 --T 4.0 --lambdaA 1.0 --lambdaB 5.0 --ema 0.9 --device cuda
+
+
+
+
+最终结果
+
+日志文件：logs/<mode>_metrics.csv
+
+最优学生模型：checkpoints/student_<mode>.pth
+
+控制台输出：每个模式的最佳测试集精度
+
+Best test acc (sgc_kd): 83.42% -> saved to checkpoints/student_sgc_kd.pth
+
+
+
+(B) 完整版：sgc_kd_cifar10.py
+
+目的：论文实验，支持更多模式，支持绘制曲线。
+
+# 1) 训练教师
+python sgc_kd_cifar10.py --train_teachers --teacher_epochs 120 --device cuda
+
+# 2) 训练学生（你的 SGC-KD
+python sgc_kd_cifar10.py --mode sgc_kd --epochs 240 --device cuda
+
+# 3) 跑所有方法（建议一次一次跑，结果会自动保存到 logs/）
+| **CE baseline**  | `python sgc_kd_cifar10.py --mode ce --epochs 240 --device cuda                                                   
+| **KD (Hinton)**  | `python sgc_kd_cifar10.py --mode kd --epochs 240 --T 4.0 --device cuda                                           
+| **FitNet**       | `python sgc_kd_cifar10.py --mode fitnet --epochs 240 --lambdaB 5.0 --device cuda                                 
+| **CA-MKD**       | `python sgc_kd_cifar10.py --mode ca_mkd --epochs 240 --device cuda                                            
+| **AEKD-lite**    | `python sgc_kd_cifar10.py --mode aekd_lite --epochs 240 --device cuda                                           
+| **RL-gate**      | `python sgc_kd_cifar10.py --mode rl_gate --epochs 240 --T 4.0 --gate_hidden 64 --device cuda                   
+| **SGC-KD（你的方法）** | `python sgc_kd_cifar10.py --mode sgc_kd --epochs 240 --T 4.0 --lambdaA 1.0 --lambdaB 5.0 --ema 0.9 --device cuda
+
+# 4) 画对比图
+python sgc_kd_cifar10.py --plot_results
+
+会生成：
+logs/compare_acc.png → 各方法的 test_acc 曲线对比图（可以直接放论文）
+
+
+
+
+最后会对比：
+
+CE baseline（学生单独训练）
+
+KD baseline（Hinton KD，对比 logit 蒸馏效果）
+
+FitNet baseline（特征层蒸馏效果）
+
+CA-MKD（交叉熵 confidence 加权的多教师 KD）
+
+AEKD-lite（agreement-based，多教师一致性投票）
+
+RL-gate proxy（简单 MLP 动态分配 teacher 权重）
+
+SGC-KD（student-guided complement KD，动态互补权重）
